@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Jogo das Cores</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 24px; padding: 16px;
+    background: #fff8e1; font-family: "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif;
+    user-select: none;
+  }
+  h1 { margin: 0; font-size: clamp(1.4rem, 5vw, 2.2rem); color: #5d4037; }
+  #score { font-size: 2rem; min-height: 2.4rem; letter-spacing: 4px; }
+  #pergunta {
+    font-size: clamp(1.8rem, 7vw, 3.4rem); font-weight: bold; color: #333;
+    text-align: center; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+  }
+  #nomeCor { padding: 2px 18px; border-radius: 16px; background: #fff; border: 4px solid #333; }
+  #ouvir {
+    font-size: 2rem; border: none; background: #4fc3f7; border-radius: 50%;
+    width: 64px; height: 64px; cursor: pointer; box-shadow: 0 4px 0 #0288d1;
+  }
+  #ouvir:active { transform: translateY(3px); box-shadow: 0 1px 0 #0288d1; }
+  #quadrados { display: flex; gap: clamp(16px, 5vw, 48px); justify-content: center; }
+  .quadrado {
+    width: clamp(130px, 38vw, 300px); height: clamp(130px, 38vw, 300px);
+    border-radius: 28px; border: 6px solid rgba(0,0,0,.25); cursor: pointer;
+    box-shadow: 0 8px 0 rgba(0,0,0,.2); transition: transform .12s;
+  }
+  .quadrado:hover { transform: scale(1.04); }
+  .quadrado:active { transform: scale(.97); }
+  .tremer { animation: tremer .4s; }
+  .pular { animation: pular .6s; }
+  @keyframes tremer { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-14px)} 40%{transform:translateX(14px)} 60%{transform:translateX(-10px)} 80%{transform:translateX(10px)} }
+  @keyframes pular { 0%,100%{transform:scale(1)} 40%{transform:scale(1.2) rotate(4deg)} 70%{transform:scale(.95) rotate(-4deg)} }
+  #msg { font-size: clamp(1.4rem, 5vw, 2.4rem); min-height: 3rem; font-weight: bold; color: #2e7d32; }
+  .confete { position: fixed; top: -40px; font-size: 2rem; pointer-events: none; animation: cair 2s linear forwards; }
+  @keyframes cair { to { transform: translateY(110vh) rotate(360deg); opacity: .8; } }
+</style>
+</head>
+<body>
+  <h1>🎨 Qual é a cor?</h1>
+  <div id="score"></div>
+  <div id="pergunta">
+    <span>Clique no</span>
+    <span id="nomeCor"></span>
+    <button id="ouvir" title="Ouvir de novo" aria-label="Ouvir de novo">🔊</button>
+  </div>
+  <div id="quadrados">
+    <div class="quadrado" id="q0"></div>
+    <div class="quadrado" id="q1"></div>
+  </div>
+  <div id="msg"></div>
+
+<script>
+// Cores: nome, artigo falado, hex
+const C = {
+  vermelho: { nome: "VERMELHO", hex: "#e61e1e" },
+  rosa:     { nome: "ROSA",     hex: "#ff8fc7" },
+  rosaChoque:{ nome: "ROSA",    hex: "#ff4fa8" },
+  azul:     { nome: "AZUL",     hex: "#1e5bd8" },
+  celeste:  { nome: "AZUL CLARINHO", hex: "#7fd0ff" },
+  verde:    { nome: "VERDE",    hex: "#2ebd3f" },
+  amarelo:  { nome: "AMARELO",  hex: "#ffd800" },
+  laranja:  { nome: "LARANJA",  hex: "#ff8a00" },
+  roxo:     { nome: "ROXO",     hex: "#8a3cc8" },
+  marrom:   { nome: "MARROM",   hex: "#8b5a2b" },
+  preto:    { nome: "PRETO",    hex: "#111111" },
+  branco:   { nome: "BRANCO",   hex: "#ffffff" },
+  cinza:    { nome: "CINZA",    hex: "#9e9e9e" },
+};
+
+// Pares de comparação. Vermelho x rosa tem peso alto (aparece com muito mais frequência).
+const paresVR = [["vermelho", "rosa"], ["vermelho", "rosaChoque"]];
+const outrosPares = [
+  ["azul","celeste"], ["azul","verde"], ["amarelo","laranja"], ["verde","amarelo"],
+  ["roxo","rosa"], ["laranja","vermelho"], ["preto","branco"], ["marrom","laranja"],
+  ["cinza","preto"], ["azul","roxo"], ["verde","marrom"], ["amarelo","branco"],
+  ["rosa","branco"], ["vermelho","preto"], ["roxo","azul"], ["celeste","branco"],
+];
+const PESO_VERMELHO_ROSA = 0.45; // 45% das rodadas
+
+const el = id => document.getElementById(id);
+let correta, ultima = "", acertos = 0, travado = false;
+
+function falar(texto) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = "pt-BR"; u.rate = 0.85; u.pitch = 1.2;
+  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("pt"));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+// Sons simples via WebAudio
+let ctx;
+function bip(freqs, dur = 0.15, tipo = "sine") {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = tipo; o.frequency.value = f;
+      o.connect(g); g.connect(ctx.destination);
+      const t = ctx.currentTime + i * dur;
+      g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.start(t); o.stop(t + dur);
+    });
+  } catch (e) {}
+}
+
+function escolherPar() {
+  let par;
+  do {
+    par = Math.random() < PESO_VERMELHO_ROSA
+      ? paresVR[Math.floor(Math.random() * paresVR.length)]
+      : outrosPares[Math.floor(Math.random() * outrosPares.length)];
+  } while (par.join() === ultima && Math.random() < 0.9);
+  ultima = par.join();
+  return par.slice().sort(() => Math.random() - 0.5); // sorteia lado esquerdo/direito
+}
+
+function novaRodada() {
+  travado = false;
+  el("msg").textContent = "";
+  const par = escolherPar();
+  const alvo = Math.random() < 0.5 ? 0 : 1; // qual das duas cores será pedida
+  correta = par[alvo];
+  [0, 1].forEach(i => {
+    const q = el("q" + i);
+    q.style.background = C[par[i]].hex;
+    q.dataset.cor = par[i];
+    q.className = "quadrado";
+  });
+  el("nomeCor").textContent = C[correta].nome;
+  setTimeout(() => falar("Clique no " + C[correta].nome.toLowerCase()), 250);
+}
+
+function confete() {
+  const emojis = ["🎉", "⭐", "🌟", "🎈", "✨", "🍭"];
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement("span");
+    s.className = "confete";
+    s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.animationDelay = Math.random() * 0.5 + "s";
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 2800);
+  }
+}
+
+function clicar(i) {
+  if (travado) return;
+  const q = el("q" + i);
+  if (q.dataset.cor === correta) {
+    travado = true;
+    acertos++;
+    el("score").textContent = "⭐".repeat(Math.min(acertos, 10)) + (acertos > 10 ? " +" + (acertos - 10) : "");
+    q.classList.add("pular");
+    const elogios = ["Muito bem!", "Parabéns!", "Isso mesmo!", "Acertou!", "Show!"];
+    const e = elogios[Math.floor(Math.random() * elogios.length)];
+    el("msg").style.color = "#2e7d32";
+    el("msg").textContent = "🎉 " + e;
+    bip([523, 659, 784, 1047], 0.12);
+    confete();
+    falar(e);
+    setTimeout(novaRodada, 2000);
+  } else {
+    q.classList.remove("tremer"); void q.offsetWidth; q.classList.add("tremer");
+    el("msg").style.color = "#d84315";
+    el("msg").textContent = "Tente de novo! 💪";
+    bip([220, 180], 0.15, "triangle");
+    falar("Tente de novo");
+  }
+}
+
+el("q0").onclick = () => clicar(0);
+el("q1").onclick = () => clicar(1);
+el("ouvir").onclick = () => falar("Clique no " + C[correta].nome.toLowerCase());
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+
+// Navegadores exigem um toque antes de tocar som/voz: a primeira rodada começa no toque.
+document.body.addEventListener("pointerdown", () => { ctx && ctx.resume(); }, { once: true });
+novaRodada();
+</script>
+</body>
+</html>
