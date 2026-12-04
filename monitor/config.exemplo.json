@@ -1,0 +1,15 @@
+{
+  "tribunal": "TRT9",
+  "meio": "D",
+  "saida": "relatorios",
+  "clientes": ["Fulano de Tal", "Maria da Silva Souza"],
+  "advogados": [
+    {"nome": "Nome do Advogado", "oab": [{"uf": "PR", "numero": "12345"}]}
+  ],
+  "teses": {
+    "horas in itinere": "HORAS\\s+IN\\s+ITINERE",
+    "terceirizacao ilicita": "TERCEIRIZA\\w+\\s+IL[IÍ]CIT",
+    "Tema 1118": "TEMA\\s+1\\.?118"
+  },
+  "regex_extra": []
+}
