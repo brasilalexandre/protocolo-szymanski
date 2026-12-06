@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Prazos e Intimações</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--line:#e4e2dc;--red:#b3261e;--amb:#a15c00;--grn:#1b7a43;--blu:#1f5fa8;--acc:#1d3557}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1d;--ink:#eceae4;--mut:#a09e97;--line:#33322f;--red:#ff8a80;--amb:#ffc266;--grn:#6fd09a;--blu:#8ab8f0;--acc:#9bb7e0}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:16px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:18px;margin:0}.sub{color:var(--mut);font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:0 20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 20px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.sm{padding:3px 7px;font-size:12px}
+.list{padding:0 20px 40px;display:grid;gap:8px}
+.row{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:8px}
+.row.venc{border-left-color:var(--red)}.row.prox{border-left-color:var(--amb)}.row.ok{border-left-color:var(--grn);opacity:.75}.row.nao{border-left-color:var(--red);opacity:.85}
+.proc{font-weight:600;font-variant-numeric:tabular-nums}.desc{margin:3px 0;white-space:pre-wrap}.meta{color:var(--mut);font-size:12px}
+.act{display:flex;flex-direction:column;gap:6px;align-items:flex-end}.btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px}
+.t-red{color:var(--red)}.t-amb{color:var(--amb)}.t-grn{color:var(--grn)}.t-blu{color:var(--blu)}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:480px;width:92%}
+dialog label{display:block;margin:8px 0 2px;font-size:12px;color:var(--mut)}dialog input,dialog select,dialog textarea{width:100%}
+textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
+@media(max-width:600px){.row{grid-template-columns:1fr}.act{align-items:flex-start}.btns{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Painel de Prazos e Intimações</h1><div class="sub" id="sync">Carregando…</div></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button id="bConf">Conferir Agenda</button>
+    <button id="bNew" class="p">+ Novo prazo / audiência</button>
+  </div>
+</header>
+<div class="kpis" id="kpis"></div>
+<div class="bar">
+  <select id="fSt"><option value="aberto">Em aberto</option><option value="todos">Todos</option><option value="cumprido">Cumpridos</option><option value="nao_cumprido">Não cumpridos</option></select>
+  <select id="fTipo"><option value="">Todos os tipos</option><option>Prazo</option><option>Audiência</option><option>Ciência</option></select>
+  <input id="fQ" placeholder="Buscar processo, parte, texto…" style="flex:1;min-width:180px">
+</div>
+<div class="list" id="list"></div>
+<div class="sub" id="msg" style="padding:0 20px 30px"></div>
+
+<dialog id="dlg"><form method="dialog" id="frm">
+  <h3 style="margin:0 0 6px">Novo item</h3>
+  <label>Processo (CNJ)</label><input id="nProc" required>
+  <label>Tipo</label><select id="nTipo"><option>Prazo</option><option>Audiência</option><option>Ciência</option></select>
+  <label>Descrição / providência</label><textarea id="nDesc" rows="3"></textarea>
+  <label>Data</label><input id="nData" type="date" required>
+  <label>Hora (só audiência)</label><input id="nHora" type="time">
+  <label>Partes</label><input id="nPartes">
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="nCancel">Cancelar</button><button class="p" id="nOk">Salvar</button></div>
+</form></dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const iso=d=>d.toISOString().slice(0,10);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const fmt=s=>s?s.split('-').reverse().join('/'):'—';
+const dias=s=>Math.round((new Date(s+'T00:00:00')-today())/864e5);
+let items=[],db=null,mcp=null,filterKpi=null;
+
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function say(m){$('#msg').textContent=m}
+
+function cls(i){
+  if(i.status==='cumprido')return 'ok';if(i.status==='nao_cumprido')return 'nao';
+  const d=dias(i.venc);return d<0?'venc':d<=3?'prox':'';
+}
+function render(){
+  const st=$('#fSt').value,tp=$('#fTipo').value,q=$('#fQ').value.toLowerCase();
+  const open=items.filter(i=>!i.status||i.status==='pendente');
+  const k=[
+    ['venc','Vencidos',open.filter(i=>dias(i.venc)<0).length],
+    ['hoje','Vencem hoje/3 dias',open.filter(i=>{const d=dias(i.venc);return d>=0&&d<=3}).length],
+    ['aberto','Em aberto',open.length],
+    ['aud','Audiências futuras',open.filter(i=>i.tipo==='Audiência'&&dias(i.venc)>=0).length],
+    ['ag','Sem agenda',open.filter(i=>i.tipo!=='Ciência'&&!i.calId).length],
+    ['div','Agenda divergente',items.filter(i=>i.calStatus==='divergente'||i.calStatus==='ausente').length]];
+  const K=$('#kpis');K.replaceChildren();
+  for(const [id,l,n] of k){const b=el('div','kpi');b.append(el('b','',n),el('span','',l));
+    if(filterKpi===id)b.style.borderColor='var(--acc)';
+    b.onclick=()=>{filterKpi=filterKpi===id?null:id;render()};K.append(b)}
+  let L=items.filter(i=>{
+    const s=i.status||'pendente';
+    if(filterKpi==='venc'&&!(s==='pendente'&&dias(i.venc)<0))return false;
+    if(filterKpi==='hoje'&&!(s==='pendente'&&dias(i.venc)>=0&&dias(i.venc)<=3))return false;
+    if(filterKpi==='aud'&&!(s==='pendente'&&i.tipo==='Audiência'&&dias(i.venc)>=0))return false;
+    if(filterKpi==='ag'&&!(s==='pendente'&&i.tipo!=='Ciência'&&!i.calId))return false;
+    if(filterKpi==='div'&&!(i.calStatus==='divergente'||i.calStatus==='ausente'))return false;
+    if(!filterKpi){if(st==='aberto'&&s!=='pendente')return false;if(st==='cumprido'&&s!=='cumprido')return false;if(st==='nao_cumprido'&&s!=='nao_cumprido')return false}
+    if(tp&&i.tipo!==tp)return false;
+    if(q&&!JSON.stringify(i).toLowerCase().includes(q))return false;return true});
+  L.sort((a,b)=>(a.venc||'').localeCompare(b.venc||''));
+  const box=$('#list');box.replaceChildren();
+  if(!L.length){box.append(el('div','empty','Nada por aqui.'));return}
+  for(const i of L)box.append(card(i));
+}
+function card(i){
+  const r=el('div','row '+cls(i));
+  const l=el('div');
+  const p=el('div','proc',i.proc);
+  const t=el('span','tag',i.tipo||'Prazo');p.append(' ',t);
+  if(i.confirmar){const c=el('span','tag t-amb','conferir cálculo');p.append(c)}
+  l.append(p);
+  l.append(el('div','desc',i.desc||''));
+  l.append(el('div','meta',[i.partes,i.juizo,i.fonte].filter(Boolean).join(' · ')));
+  const m2=el('div','meta','Publicação: '+fmt(i.publicacao)+(i.dias?' · prazo: '+i.dias+' dias úteis':'')+(i.obs?' · '+i.obs:''));
+  l.append(m2);
+  if(i.link&&/^https:\/\//.test(i.link)){const a=el('a','meta','abrir e-mail / documento');a.href=i.link;a.target='_blank';a.rel='noopener';l.append(a)}
+  const a=el('div','act');
+  const d=dias(i.venc);
+  const when=el('div','',fmt(i.venc)+(i.hora?' '+i.hora:''));when.style.fontWeight='600';
+  const sub=el('div','meta',i.status==='cumprido'?'cumprido':i.status==='nao_cumprido'?'NÃO cumprido':d<0?'vencido há '+(-d)+' d':d===0?'vence HOJE':'em '+d+' d');
+  sub.className='meta '+(i.status==='cumprido'?'t-grn':(d<0||i.status==='nao_cumprido')?'t-red':d<=3?'t-amb':'');
+  const inp=el('input');inp.type='date';inp.value=i.venc||'';inp.style.padding='2px 6px';
+  inp.onchange=()=>mudarData(i,inp.value);
+  a.append(when,sub,inp);
+  const b=el('div','btns');
+  const mk=(txt,fn,c)=>{const x=el('button','sm '+(c||''),txt);x.onclick=fn;b.append(x)};
+  if(i.status!=='cumprido')mk('✓ Cumprido',()=>setSt(i,'cumprido'));
+  if(i.status!=='nao_cumprido')mk('✗ Não cumprido',()=>setSt(i,'nao_cumprido'));
+  if(i.status&&i.status!=='pendente')mk('↺ Reabrir',()=>setSt(i,'pendente'));
+  if(i.tipo!=='Ciência')mk(i.calId?'Atualizar Agenda':'📅 Lançar na Agenda',()=>lancar(i),'p');
+  a.append(b);
+  const cs={ok:['Agenda OK','t-grn'],divergente:['Agenda DIVERGENTE','t-red'],ausente:['Evento sumiu da Agenda','t-red']}[i.calStatus];
+  if(cs){const g=el('span','tag '+cs[1],cs[0]);a.append(g)}else if(i.calId){a.append(el('span','tag t-blu','na Agenda'))}
+  r.append(l,a);return r;
+}
+async function save(i,patch){
+  Object.assign(i,patch);
+  try{await db.collection('prazos').doc(i.id).set(clean(i))}catch(e){say('Erro ao salvar: '+(e.message||e))}
+  render();
+}
+function clean(i){const o={};for(const k in i)if(k!=='id'&&i[k]!==undefined)o[k]=i[k];return o}
+function setSt(i,s){save(i,{status:s,statusEm:new Date().toISOString()})}
+function mudarData(i,v){if(!v)return;save(i,{venc:v,confirmar:false,obs:((i.obs||'')+' [data alterada de '+fmt(i.venc)+']').trim(),calStatus:i.calId?'divergente':i.calStatus})}
+
+// ----- Agenda (Google Calendar) -----
+const CAL='Google Calendar';
+function payloadOf(r){return r&&r.payload!==undefined?r.payload:r}
+function findEvents(x,out=[]){if(Array.isArray(x)){for(const e of x)findEvents(e,out)}else if(x&&typeof x==='object'){if((x.id||x.eventId)&&(x.summary||x.start))out.push(x);else for(const k in x)findEvents(x[k],out)}return out}
+function evBody(i){
+  const tit=(i.tipo==='Audiência'?'AUDIÊNCIA — ':'PRAZO — ')+i.proc+(i.desc?' — '+i.desc.split('\n')[0].slice(0,80):'');
+  const descr='Processo '+i.proc+'\n'+(i.partes||'')+'\n'+(i.desc||'')+'\n[painel-prazos:'+i.id+']';
+  if(i.tipo==='Audiência'&&i.hora){
+    const s=new Date(i.venc+'T'+i.hora+':00'),e=new Date(s.getTime()+3600e3);
+    const f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':00';
+    return{summary:tit,description:descr,startTime:f(s),endTime:f(e),location:i.juizo||''};
+  }
+  const n=new Date(i.venc+'T00:00:00');n.setDate(n.getDate()+1);
+  return{summary:tit,description:descr,allDay:true,startTime:i.venc+'T00:00:00',endTime:iso(new Date(n.getTime()-n.getTimezoneOffset()*6e4))+'T00:00:00',
+    overrideReminders:[{method:'popup',minutes:1440},{method:'popup',minutes:60}]};
+}
+async function lancar(i){
+  if(!mcp){say('Conector do Google Agenda indisponível aqui. Marquei o item para a próxima rotina lançar.');return save(i,{calPedido:true})}
+  try{
+    say('Lançando na Agenda…');
+    let r;
+    if(i.calId){r=await mcp.callTool(CAL,'update_event',{eventId:i.calId,...evBody(i)})}
+    else{r=await mcp.callTool(CAL,'create_event',evBody(i))}
+    const ev=findEvents(payloadOf(r))[0]||payloadOf(r)||{};
+    const id=i.calId||ev.id||ev.eventId;
+    if(!id){say('Evento criado, mas não consegui ler o ID — rode “Conferir Agenda”.');return save(i,{calStatus:'ok'})}
+    await save(i,{calId:id,calStatus:'ok',calPedido:false});say('Agenda atualizada.');
+  }catch(e){say('Falha na Agenda: '+(e.message||e.code||e)+' — marquei para a próxima rotina.');save(i,{calPedido:true})}
+}
+async function conferir(){
+  if(!mcp){say('Conector do Google Agenda indisponível nesta visualização.');return}
+  const alvo=items.filter(i=>i.tipo!=='Ciência'&&(!i.status||i.status==='pendente')&&i.calId);
+  if(!alvo.length){say('Nenhum item em aberto com evento lançado para conferir.');return}
+  say('Conferindo '+alvo.length+' evento(s)…');
+  const ds=alvo.map(i=>i.venc).sort();
+  const ini=ds[0],fim=new Date(ds[ds.length-1]+'T00:00:00');fim.setDate(fim.getDate()+2);
+  try{
+    const r=await mcp.callTool(CAL,'list_events',{startTime:ini+'T00:00:00',endTime:iso(fim)+'T00:00:00',pageSize:250});
+    const evs=findEvents(payloadOf(r));let bad=0;
+    for(const i of alvo){
+      const e=evs.find(x=>(x.id||x.eventId)===i.calId);
+      let s='ok';
+      if(!e)s='ausente';
+      else{const raw=JSON.stringify(e.start||e);if(!raw.includes(i.venc)||(i.hora&&!raw.includes(i.hora)))s='divergente'}
+      if(s!==i.calStatus){i.calStatus=s;await db.collection('prazos').doc(i.id).set(clean(i))}
+      if(s!=='ok')bad++;
+    }
+    render();say(bad?bad+' divergência(s) encontrada(s) — veja o filtro “Agenda divergente”.':'Agenda conferida: tudo certo.');
+  }catch(e){say('Falha ao conferir: '+(e.message||e.code||e))}
+}
+
+// ----- novo item -----
+$('#bNew').onclick=()=>$('#dlg').showModal();
+$('#nCancel').onclick=()=>$('#dlg').close();
+$('#frm').onsubmit=async ev=>{
+  ev.preventDefault();
+  const proc=$('#nProc').value.trim(),tipo=$('#nTipo').value,venc=$('#nData').value;
+  if(!proc||!venc)return;
+  const id=(proc.replace(/\D/g,'')+'-'+tipo[0]+'-'+venc).toLowerCase();
+  const it={id,proc,tipo,desc:$('#nDesc').value,venc,hora:$('#nHora').value||'',partes:$('#nPartes').value,status:'pendente',fonte:'manual',criadoEm:new Date().toISOString()};
+  items.push(it);await save(it,{});$('#dlg').close();$('#frm').reset();
+};
+$('#bConf').onclick=conferir;
+['fSt','fTipo'].forEach(x=>$('#'+x).onchange=()=>{filterKpi=null;render()});$('#fQ').oninput=render;
+
+// ----- inicialização -----
+(async()=>{
+  render();
+  try{db=await claude.use('db')}catch(e){}
+  try{mcp=await claude.use('mcp')}catch(e){}
+  if(!db){$('#sync').textContent='Banco de dados indisponível (entre na sua conta para ver os prazos).';return}
+  const t=setTimeout(()=>{if(!items.length)$('#sync').textContent='Sem dados ainda — a primeira sincronização preenche o painel.'},10000);
+  db.collection('prazos').onSnapshot(snap=>{
+    clearTimeout(t);
+    const docs=snap.docs||snap;
+    items=docs.map(d=>({id:d.id,...(typeof d.data==='function'?d.data():d)}));render();
+  });
+  db.doc('meta/sync').onSnapshot(s=>{
+    const d=s&&(typeof s.data==='function'?s.data():s);
+    $('#sync').textContent=d&&d.ultima?'Última verificação do e-mail: '+new Date(d.ultima).toLocaleString('pt-BR')+(d.resumo?' — '+d.resumo:''):'Aguardando primeira verificação do e-mail.';
+  });
+  setInterval(render,6e4*30);
+})();
+</script>
+</body>
+</html>
