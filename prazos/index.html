@@ -90,6 +90,7 @@ function render(){
     b.onclick=()=>{filterKpi=filterKpi===id?null:id;render()};K.append(b)}
   let L=items.filter(i=>{
     const s=i.status||'pendente';
+    if(filterKpi==='aberto'&&s!=='pendente')return false;
     if(filterKpi==='venc'&&!(s==='pendente'&&dias(i.venc)<0))return false;
     if(filterKpi==='hoje'&&!(s==='pendente'&&dias(i.venc)>=0&&dias(i.venc)<=3))return false;
     if(filterKpi==='aud'&&!(s==='pendente'&&i.tipo==='Audiência'&&dias(i.venc)>=0))return false;
