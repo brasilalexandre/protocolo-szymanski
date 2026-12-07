@@ -8,48 +8,79 @@
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mut:#6b6a66;--line:#e4e2dc;--red:#b3261e;--amb:#a15c00;--grn:#1b7a43;--blu:#1f5fa8;--acc:#1d3557}
 @media(prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1d;--ink:#eceae4;--mut:#a09e97;--line:#33322f;--red:#ff8a80;--amb:#ffc266;--grn:#6fd09a;--blu:#8ab8f0;--acc:#9bb7e0;--onacc:#161615}}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:16px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-h1{font-size:18px;margin:0}.sub{color:var(--mut);font-size:12px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:0 20px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
-.kpi b{display:block;font-size:24px}.kpi span{color:var(--mut);font-size:12px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;padding:14px 20px}
+header{padding:16px 20px 8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:18px;margin:0}h2{font-size:15px;margin:0}.sub{color:var(--mut);font-size:12px}
 input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
-button{cursor:pointer}button:hover{border-color:var(--acc)}button.p{background:var(--acc);color:var(--onacc,#fff);border-color:var(--acc)}
-button.sm{padding:3px 7px;font-size:12px}
-.list{padding:0 20px 80px;display:grid;gap:8px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+button.p{background:var(--acc);color:var(--onacc,#fff);border-color:var(--acc)}button.sm{padding:3px 7px;font-size:12px}
+.tabs{display:flex;gap:6px;padding:0 20px 10px}.tabs button[aria-selected=true]{border-color:var(--acc);font-weight:600}
+.wrap{padding:0 20px}
+.dash{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.dash h2{margin-bottom:10px}
+.chart{display:grid;gap:8px}
+.crow{display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;cursor:pointer;border:0;background:none;padding:2px 0;text-align:left;width:100%}
+.crow:hover .bar{filter:brightness(1.08)}
+.crow .lab{font-size:13px}.crow .num{font-size:20px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.track{background:var(--bg);border-radius:6px;height:18px;overflow:hidden}
+.bar{height:100%;border-radius:6px;min-width:3px;transition:width .3s}
+.b-ab{background:var(--blu)}.b-hj{background:var(--amb)}.b-sm{background:var(--acc)}.b-at{background:var(--red)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px}
+.sec{margin-bottom:18px}.sech{display:flex;align-items:center;gap:10px;margin:0 0 8px;flex-wrap:wrap}
+.sech .n{color:var(--mut);font-size:12px}.sech .sp{flex:1}
+.list{display:grid;gap:8px}
 .row{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:8px}
 .row.venc{border-left-color:var(--red)}.row.prox{border-left-color:var(--amb)}.row.ok{border-left-color:var(--grn);opacity:.75}.row.nao{border-left-color:var(--red);opacity:.85}
 .proc{font-weight:600;font-variant-numeric:tabular-nums}.desc{margin:3px 0;white-space:pre-wrap}.meta{color:var(--mut);font-size:12px}
 .act{display:flex;flex-direction:column;gap:6px;align-items:flex-end}.btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-right:4px}
 .t-red{color:var(--red)}.t-amb{color:var(--amb)}.t-grn{color:var(--grn)}.t-blu{color:var(--blu)}
-.empty{padding:40px;text-align:center;color:var(--mut)}
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:480px;width:92%}
+.empty{padding:14px;text-align:center;color:var(--mut)}
+.bar2{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 14px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:560px;width:92%}
 dialog label{display:block;margin:8px 0 2px;font-size:12px;color:var(--mut)}dialog input,dialog select,dialog textarea{width:100%}
+dialog label.chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:13px;margin:6px 0}dialog label.chk input{width:auto;margin-top:3px}
 textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;max-width:92%;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:5}
 .toast[hidden]{display:none}
 .calc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:600px){.row{grid-template-columns:1fr}.act{align-items:flex-start}.btns{justify-content:flex-start}}
+.hide{display:none}
+@media(max-width:600px){.row{grid-template-columns:1fr}.act{align-items:flex-start}.btns{justify-content:flex-start}.crow{grid-template-columns:96px 1fr 38px}}
 </style>
 </head>
 <body>
 <header>
   <div><h1>Painel de Prazos e Intimações</h1><div class="sub" id="sync">Carregando…</div></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button id="bVer" class="p" title="Lê os e-mails de hoje e a Agenda e propõe o que é novo ou já cumprido">↻ Verificar e-mails e Agenda</button>
     <button id="bConf">Conferir Agenda</button>
-    <button id="bNew" class="p">+ Novo prazo / audiência</button>
+    <button id="bNew">+ Novo prazo / audiência</button>
   </div>
 </header>
-<div class="kpis" id="kpis"></div>
-<div class="bar">
-  <select id="fSt"><option value="aberto">Em aberto</option><option value="todos">Todos</option><option value="cumprido">Cumpridos</option><option value="nao_cumprido">Não cumpridos</option></select>
-  <select id="fTipo"><option value="">Todos os tipos</option><option>Prazo</option><option>Audiência</option><option>Ciência</option></select>
-  <input id="fQ" placeholder="Buscar processo, parte, texto…" style="flex:1;min-width:180px">
+<div class="tabs" role="tablist">
+  <button role="tab" id="tPainel" aria-selected="true">Painel</button>
+  <button role="tab" id="tTodos" aria-selected="false">Todos os itens</button>
 </div>
-<div class="list" id="list"></div>
-<div class="sub" id="msg" style="padding:0 20px 30px"></div>
+
+<div class="wrap" id="vPainel">
+  <div class="dash">
+    <h2 id="hoje">Hoje</h2>
+    <div class="chart" id="chart"></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div id="secs"></div>
+</div>
+
+<div id="vTodos" class="hide">
+  <div class="bar2">
+    <select id="fSt"><option value="aberto">Em aberto</option><option value="todos">Todos</option><option value="cumprido">Cumpridos</option><option value="nao_cumprido">Não cumpridos</option></select>
+    <select id="fTipo"><option value="">Todos os tipos</option><option>Prazo</option><option>Audiência</option><option>Ciência</option></select>
+    <select id="fEx"><option value="">Sem filtro extra</option><option value="ag">Sem Agenda</option><option value="div">Agenda divergente</option></select>
+    <input id="fQ" placeholder="Buscar processo, parte, texto…" style="flex:1;min-width:180px">
+  </div>
+  <div class="wrap"><div class="list" id="list"></div></div>
+</div>
+<div class="sub" id="msg" style="padding:6px 20px 80px"></div>
 <div class="toast" id="toast" hidden></div>
 
 <dialog id="dlg"><form method="dialog" id="frm">
@@ -76,18 +107,26 @@ textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(
   <div style="display:flex;gap:8px;justify-content:flex-end"><button value="no">Cancelar</button><button class="p" value="yes">Confirmar</button></div>
 </form></dialog>
 
+<dialog id="drv"><form method="dialog">
+  <h3 style="margin:0 0 4px">Resultado da verificação</h3>
+  <div class="meta" id="drvInfo" style="margin-bottom:8px"></div>
+  <div id="drvList" style="max-height:55vh;overflow:auto"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button value="no">Fechar sem aplicar</button><button class="p" value="yes" id="drvOk">Aplicar selecionados</button></div>
+</form></dialog>
+
 <script>
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-const iso=ymd;
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const fmt=s=>s?s.split('-').reverse().join('/'):'—';
 const dias=s=>s?Math.round((new Date(s+'T00:00:00')-today())/864e5):NaN;
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-let items=[],db=null,mcp=null,filterKpi=null;
+const DATA_OK=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
+let items=[],db=null,mcp=null,sample=null,tab='painel',extra='',ordemAtraso='recente',processados=new Set();
+try{ordemAtraso=localStorage.getItem('ordemAtraso')||'recente'}catch(e){}
 
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function say(m){$('#msg').textContent=m}
@@ -108,7 +147,7 @@ const fer={};
 function feriados(y){
   if(fer[y])return fer[y];
   const s=new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-08','12-25'].map(x=>y+'-'+x));
-  const p=pascoa(y);for(const n of [-48,-47,-3,-2,60])s.add(ymd(addD(p,n))); // carnaval, quinta/sexta santa, corpus christi
+  const p=pascoa(y);for(const n of [-48,-47,-3,-2,60])s.add(ymd(addD(p,n)));
   return fer[y]=s;
 }
 function util(d,reg){
@@ -126,42 +165,89 @@ function calcVenc(pubStr,n,reg){
 const regDe=i=>/\d{4}\.5\.\d{2}\.\d{4}/.test(i.proc||'')||/trabalho|TRT/i.test(i.juizo||'')?'trab':'cpc';
 const REGNOME={cpc:'recesso 20/12–20/01',trab:'recesso 20/12–06/01'};
 
+// ----- classificação -----
+const pend=i=>!i.status||i.status==='pendente';
+const aberto=i=>pend(i)&&i.tipo!=='Ciência';
 function cls(i){
   if(i.status==='cumprido')return 'ok';if(i.status==='nao_cumprido')return 'nao';
   if(i.tipo==='Ciência')return '';
   const d=dias(i.venc);return d<0?'venc':d<=3?'prox':'';
 }
+const porHora=(a,b)=>(a.hora||'99').localeCompare(b.hora||'99')||String(a.proc).localeCompare(String(b.proc));
+
 function render(){
-  const st=$('#fSt').value,tp=$('#fTipo').value,q=norm($('#fQ').value);
-  const pend=i=>!i.status||i.status==='pendente';
-  const open=items.filter(i=>pend(i)&&i.tipo!=='Ciência');
-  const k=[
-    ['venc','Vencidos',open.filter(i=>dias(i.venc)<0).length],
-    ['hoje','Vencem hoje/3 dias',open.filter(i=>{const d=dias(i.venc);return d>=0&&d<=3}).length],
-    ['aberto','Em aberto',open.length],
-    ['aud','Audiências futuras',open.filter(i=>i.tipo==='Audiência'&&dias(i.venc)>=0).length],
-    ['ag','Sem agenda',open.filter(i=>!i.calId).length],
-    ['div','Agenda divergente',open.filter(i=>i.calStatus==='divergente'||i.calStatus==='ausente').length],
-    ['ci','Ciências a ver',items.filter(i=>pend(i)&&i.tipo==='Ciência').length]];
-  const K=$('#kpis');K.replaceChildren();
-  for(const [id,l,n] of k){const b=el('div','kpi');b.append(el('b','',n),el('span','',l));
-    if(filterKpi===id)b.style.borderColor='var(--acc)';
-    b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-pressed',filterKpi===id);
-    const go=()=>{filterKpi=filterKpi===id?null:id;render()};
-    b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};K.append(b)}
+  $('#vPainel').classList.toggle('hide',tab!=='painel');
+  $('#vTodos').classList.toggle('hide',tab!=='todos');
+  $('#tPainel').setAttribute('aria-selected',tab==='painel');$('#tTodos').setAttribute('aria-selected',tab==='todos');
+  if(tab==='painel')renderPainel();else renderTodos();
+}
+
+function renderPainel(){
+  const ab=items.filter(aberto);
+  const hoje=ab.filter(i=>dias(i.venc)===0).sort(porHora);
+  const sem=ab.filter(i=>{const d=dias(i.venc);return d>=1&&d<=7}).sort((a,b)=>a.venc.localeCompare(b.venc)||porHora(a,b));
+  const atr=ab.filter(i=>dias(i.venc)<0);
+  atr.sort((a,b)=>ordemAtraso==='recente'?b.venc.localeCompare(a.venc):a.venc.localeCompare(b.venc));
+  const adiante=ab.filter(i=>dias(i.venc)>7).sort((a,b)=>a.venc.localeCompare(b.venc));
+  const sdata=ab.filter(i=>isNaN(dias(i.venc)));
+  $('#hoje').textContent='Hoje, '+today().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+
+  // gráfico de barras
+  const dados=[['Em aberto',ab.length,'b-ab','sAdiante'],['Hoje',hoje.length,'b-hj','sHoje'],['Próximos 7 dias',sem.length,'b-sm','sSem'],['Em atraso',atr.length,'b-at','sAtr']];
+  const max=Math.max(1,...dados.map(d=>d[1]));
+  const ch=$('#chart');ch.replaceChildren();
+  ch.setAttribute('role','group');ch.setAttribute('aria-label','Gráfico de eventos: '+dados.map(d=>d[0]+' '+d[1]).join(', '));
+  for(const [lab,n,c,alvo] of dados){
+    const r=el('button','crow');r.type='button';r.title='Ir para a lista';
+    const tr=el('div','track'),b=el('div','bar '+c);b.style.width=(n/max*100)+'%';tr.append(b);
+    r.append(el('span','lab',lab),tr,el('span','num',n));
+    r.onclick=()=>{const t=document.getElementById(alvo==='sAdiante'?'sHoje':alvo);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})};
+    ch.append(r);
+  }
+  // atalhos
+  const cp=$('#chips');cp.replaceChildren();
+  const chip=(txt,fn,c)=>{const b=el('button','chip '+(c||''),txt);b.onclick=fn;cp.append(b)};
+  const semAg=ab.filter(i=>!i.calId).length,div=ab.filter(i=>i.calStatus==='divergente'||i.calStatus==='ausente').length,ci=items.filter(i=>pend(i)&&i.tipo==='Ciência').length;
+  chip('Sem Agenda: '+semAg,()=>irTodos({extra:'ag'}),semAg?'t-amb':'');
+  chip('Agenda divergente: '+div,()=>irTodos({extra:'div'}),div?'t-red':'');
+  chip('Ciências a ver: '+ci,()=>irTodos({tipo:'Ciência'}),'');
+
+  // listas
+  const S=$('#secs');S.replaceChildren();
+  const sec=(id,titulo,lista,vazio,extraEl)=>{
+    const s=el('section','sec');s.id=id;
+    const h=el('div','sech');h.append(el('h2','',titulo),el('span','n',lista.length+(lista.length===1?' item':' itens')),el('span','sp'));
+    if(extraEl)h.append(extraEl);
+    s.append(h);
+    const l=el('div','list');
+    if(!lista.length)l.append(el('div','empty',vazio));
+    for(const i of lista)l.append(card(i));
+    s.append(l);S.append(s);
+  };
+  sec('sHoje','Hoje',hoje,'Nada vence hoje.');
+  sec('sSem','Próximos 7 dias (do mais próximo ao mais distante)',sem,'Nada nos próximos 7 dias.');
+  const bt=el('button','sm',ordemAtraso==='recente'?'Ordem: mais recente primeiro ⇅':'Ordem: mais antigo primeiro ⇅');
+  bt.title='Inverter a ordem dos itens em atraso';
+  bt.onclick=()=>{ordemAtraso=ordemAtraso==='recente'?'antigo':'recente';try{localStorage.setItem('ordemAtraso',ordemAtraso)}catch(e){}render()};
+  sec('sAtr','Em atraso',atr,'Nenhum prazo em atraso.',bt);
+  if(adiante.length)sec('sAdiante','Mais adiante',adiante,'');
+  if(sdata.length)sec('sSemData','Sem data',sdata,'');
+}
+
+function irTodos(o){
+  tab='todos';extra=o.extra||'';
+  $('#fEx').value=extra;$('#fTipo').value=o.tipo||'';$('#fSt').value='aberto';$('#fQ').value='';
+  render();window.scrollTo({top:0});
+}
+function renderTodos(){
+  const st=$('#fSt').value,tp=$('#fTipo').value,ex=$('#fEx').value,q=norm($('#fQ').value);
   let L=items.filter(i=>{
     const s=i.status||'pendente';
-    if(filterKpi==='aberto'&&!(s==='pendente'&&i.tipo!=='Ciência'))return false;
-    if(filterKpi==='venc'&&!(s==='pendente'&&i.tipo!=='Ciência'&&dias(i.venc)<0))return false;
-    if(filterKpi==='hoje'&&!(s==='pendente'&&i.tipo!=='Ciência'&&dias(i.venc)>=0&&dias(i.venc)<=3))return false;
-    if(filterKpi==='aud'&&!(s==='pendente'&&i.tipo==='Audiência'&&dias(i.venc)>=0))return false;
-    if(filterKpi==='ag'&&!(s==='pendente'&&i.tipo!=='Ciência'&&!i.calId))return false;
-    if(filterKpi==='div'&&!(s==='pendente'&&i.tipo!=='Ciência'&&(i.calStatus==='divergente'||i.calStatus==='ausente')))return false;
-    if(filterKpi==='ci'&&!(s==='pendente'&&i.tipo==='Ciência'))return false;
-    if(!filterKpi){
-      if(st==='aberto'&&s!=='pendente')return false;
-      if(st==='aberto'&&i.tipo==='Ciência'&&tp!=='Ciência')return false; // ciências ficam no cartão próprio
-      if(st==='cumprido'&&s!=='cumprido')return false;if(st==='nao_cumprido'&&s!=='nao_cumprido')return false}
+    if(st==='aberto'&&s!=='pendente')return false;
+    if(st==='aberto'&&i.tipo==='Ciência'&&tp!=='Ciência')return false;
+    if(st==='cumprido'&&s!=='cumprido')return false;if(st==='nao_cumprido'&&s!=='nao_cumprido')return false;
+    if(ex==='ag'&&!(i.tipo!=='Ciência'&&!i.calId))return false;
+    if(ex==='div'&&!(i.calStatus==='divergente'||i.calStatus==='ausente'))return false;
     if(tp&&i.tipo!==tp)return false;
     if(q&&!norm(JSON.stringify(i)).includes(q))return false;return true});
   L.sort((a,b)=>(a.venc||'9999').localeCompare(b.venc||'9999'));
@@ -169,6 +255,7 @@ function render(){
   if(!L.length){box.append(el('div','empty','Nada por aqui.'));return}
   for(const i of L)box.append(card(i));
 }
+
 function card(i){
   const r=el('div','row '+cls(i));
   const l=el('div');
@@ -178,8 +265,7 @@ function card(i){
   l.append(p);
   l.append(el('div','desc',i.desc||''));
   l.append(el('div','meta',[i.partes,i.juizo,i.fonte].filter(Boolean).join(' · ')));
-  const m2=el('div','meta','Publicação: '+fmt(i.publicacao)+(i.dias?' · prazo: '+i.dias+' dias úteis':'')+(i.obs?' · '+i.obs:''));
-  l.append(m2);
+  l.append(el('div','meta','Publicação: '+fmt(i.publicacao)+(i.dias?' · prazo: '+i.dias+' dias úteis':'')+(i.obs?' · '+i.obs:'')));
   if(i.link&&/^https:\/\//.test(i.link)){const a=el('a','meta','abrir e-mail / documento');a.href=i.link;a.target='_blank';a.rel='noopener';l.append(a)}
   const a=el('div','act');
   const d=dias(i.venc);
@@ -227,7 +313,6 @@ async function setSt(i,s){
   });
 }
 function mudarData(i,v){if(!v)return;save(i,{venc:v,confirmar:false,obs:((i.obs||'')+' [data alterada de '+fmt(i.venc)+']').trim(),calStatus:i.calId?'divergente':i.calStatus})}
-
 function conferirCalculo(i){
   const reg=regDe(i),v=calcVenc(i.publicacao,Number(i.dias),reg);
   const base='Cálculo ('+i.dias+' dias úteis a partir de '+fmt(i.publicacao)+', '+REGNOME[reg]+'): '+fmt(v)+'. ';
@@ -236,9 +321,10 @@ function conferirCalculo(i){
 }
 
 // ----- Agenda (Google Calendar) -----
-const CAL='Google Calendar';
+const CAL='Google Calendar',GM='Gmail';
 function payloadOf(r){return r&&r.payload!==undefined?r.payload:r}
 function findEvents(x,out=[]){if(Array.isArray(x)){for(const e of x)findEvents(e,out)}else if(x&&typeof x==='object'){if((x.id||x.eventId)&&(x.summary||x.start))out.push(x);else for(const k in x)findEvents(x[k],out)}return out}
+function findThreads(x,out=[]){if(Array.isArray(x)){for(const e of x)findThreads(e,out)}else if(x&&typeof x==='object'){if(typeof x.id==='string'&&(x.messages||x.messageCount!==undefined))out.push(x);else for(const k in x)findThreads(x[k],out)}return out}
 function nomeCli(i){
   if(i.cliente)return i.cliente;
   if(!/\d{7}-\d{2}/.test(i.proc||''))return i.proc;
@@ -275,7 +361,6 @@ async function lancar0(i){
     await save(i,{calId:id,calStatus:'ok',calPedido:false});say('Agenda atualizada.');
   }catch(e){say('Falha na Agenda: '+(e.message||e.code||e)+' — marquei para a próxima rotina.');save(i,{calPedido:true})}
 }
-// lê o evento na Agenda e põe/tira o prefixo "OK - " do título (convenção do escritório)
 async function agendaOK(i,quer,tinha){
   if(quer===tinha||!mcp||!i.calId||i.tipo==='Ciência'||!i.venc)return;
   try{
@@ -296,39 +381,159 @@ function inicioEvento(e){
   if(v.length<=10)return{d:v,h:null};
   const dt=new Date(v);
   if(isNaN(dt))return{d:v.slice(0,10),h:v.slice(11,16)};
-  return{d:ymd(dt),h:pad(dt.getHours())+':'+pad(dt.getMinutes())}; // converte para o fuso do navegador
+  return{d:ymd(dt),h:pad(dt.getHours())+':'+pad(dt.getMinutes())};
+}
+async function listarEventos(ini,fim){
+  const evs=[];let tok,pg=0,cheio=false;
+  do{
+    const args={startTime:ini+'T00:00:00',endTime:fim+'T00:00:00',pageSize:250};if(tok)args.pageToken=tok;
+    const r=await mcp.callTool(CAL,'list_events',args);const p=payloadOf(r)||{};
+    const lote=findEvents(p);evs.push(...lote);
+    tok=p.nextPageToken||p.next_page_token;if(!tok&&lote.length>=250)cheio=true;
+  }while(tok&&++pg<10);
+  return{evs,cheio};
 }
 async function conferir(){
   if(!mcp){say('Conector do Google Agenda indisponível nesta visualização.');return}
-  const alvo=items.filter(i=>i.tipo!=='Ciência'&&(!i.status||i.status==='pendente')&&i.calId&&i.venc);
+  const alvo=items.filter(i=>i.tipo!=='Ciência'&&pend(i)&&i.calId&&i.venc);
   if(!alvo.length){say('Nenhum item em aberto com evento lançado para conferir.');return}
   say('Conferindo '+alvo.length+' evento(s)…');
   const ds=alvo.map(i=>i.venc).sort();
-  const ini=ymd(addD(pd(ds[0]),-45)),fim=ymd(addD(pd(ds[ds.length-1]),45)); // margem: o evento pode estar em outra data
   try{
-    const evs=[];let tok,pg=0,cheio=false;
-    do{
-      const args={startTime:ini+'T00:00:00',endTime:fim+'T00:00:00',pageSize:250};if(tok)args.pageToken=tok;
-      const r=await mcp.callTool(CAL,'list_events',args);const p=payloadOf(r)||{};
-      const lote=findEvents(p);evs.push(...lote);
-      tok=p.nextPageToken||p.next_page_token;if(!tok&&lote.length>=250)cheio=true;
-    }while(tok&&++pg<10);
+    const {evs,cheio}=await listarEventos(ymd(addD(pd(ds[0]),-45)),ymd(addD(pd(ds[ds.length-1]),45)));
     let bad=0,nao=0;
     for(const i of alvo){
       const e=evs.find(x=>(x.id||x.eventId)===i.calId);
       let s='ok';
       if(!e){if(cheio){nao++;continue}s='ausente'}
-      else{
-        const x=inicioEvento(e);
-        if(!x)s='divergente';
-        else if(x.d!==i.venc||(i.hora&&x.h!==i.hora))s='divergente';
-      }
+      else{const x=inicioEvento(e);if(!x||x.d!==i.venc||(i.hora&&x.h!==i.hora))s='divergente'}
       if(s!==i.calStatus){i.calStatus=s;await db.collection('prazos').doc(i.id).set(clean(i))}
       if(s!=='ok')bad++;
     }
     render();
-    say((bad?bad+' divergência(s) encontrada(s) — veja o cartão “Agenda divergente”.':'Agenda conferida: tudo certo.')+(nao?' '+nao+' item(ns) não conferido(s): há mais eventos do que a lista devolveu.':''));
+    say((bad?bad+' divergência(s) encontrada(s) — veja o atalho “Agenda divergente”.':'Agenda conferida: tudo certo.')+(nao?' '+nao+' item(ns) não conferido(s): há mais eventos do que a lista devolveu.':''));
   }catch(e){say('Falha ao conferir: '+(e.message||e.code||e))}
+}
+
+// ----- verificação de e-mails e Agenda -----
+let verificando=false;
+const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+async function verificar(){
+  if(verificando)return;
+  if(!db){say('Banco indisponível: entre na sua conta.');return}
+  if(!mcp){say('Conectores (Gmail / Agenda) indisponíveis nesta visualização.');return}
+  verificando=true;const btn=$('#bVer');btn.disabled=true;
+  const prop={novos:[],cumpridos:[],diverg:[]};const lidas=[];let aviso=[];
+  try{
+    // 1) Agenda
+    say('Lendo a Agenda…');
+    const {evs}=await listarEventos(ymd(addD(today(),-30)),ymd(addD(today(),180)));
+    const conhecidos=new Map(items.filter(i=>i.calId).map(i=>[i.calId,i]));
+    for(const e of evs){
+      const id=e.id||e.eventId,t=String(e.summary||'').trim(),ini=inicioEvento(e);
+      const ok=/^\[?OK\]?\s*[-–—:]/i.test(t);
+      const sem=t.replace(/^\[?OK\]?\s*[-–—:]\s*/i,'');
+      const m=/^(prazo|audi[eê]ncia)\s*[-–—:]\s*(.*)$/i.exec(sem);
+      if(!m||!ini)continue;
+      const it=conhecidos.get(id);
+      if(it){
+        if(ok&&pend(it)&&it.tipo!=='Ciência')prop.cumpridos.push({id:it.id,motivo:'Título com OK na Agenda: “'+t+'”'});
+        else if(pend(it)&&it.venc&&(it.venc!==ini.d||(it.hora&&ini.h&&it.hora!==ini.h)))prop.diverg.push({id:it.id,motivo:'Agenda marca '+fmt(ini.d)+(ini.h?' '+ini.h:'')+' e o painel '+fmt(it.venc)+(it.hora?' '+it.hora:'')});
+        continue;
+      }
+      const partes=m[2].split(/\s+[-–—]\s+/);
+      const cli=(partes[0]||'').trim();
+      const tipo=/^audi/i.test(m[1])?'Audiência':'Prazo';
+      prop.novos.push({origem:'Agenda',proc:cli||t,cliente:cli,tipo,desc:sem,venc:ini.d,hora:ini.h||'',calId:id,calStatus:'ok',status:ok?'cumprido':'pendente',fonte:'Google Agenda'});
+    }
+    // 2) E-mails
+    say('Buscando e-mails de hoje…');
+    const ontem=addD(today(),-1);
+    const q='after:'+ymd(ontem).replaceAll('-','/')+' (from:oabpr@recortedigital.adv.br OR from:projudisistema@tjpr.jus.br OR from:no-reply-eproc@tjpr.jus.br OR from:jus.br OR subject:PUSH OR subject:intimação OR subject:publicação)';
+    const sr=payloadOf(await mcp.callTool(GM,'search_threads',{query:q,pageSize:30}));
+    const known=new Set([...items.map(i=>i.threadId).filter(Boolean),...processados]);
+    const ths=findThreads(sr).filter(t=>!known.has(t.id));
+    if(ths.length>8)aviso.push('Há '+ths.length+' e-mails novos; li os 8 primeiros. Rode de novo para os demais.');
+    const corpos=[];const links={};
+    for(const t of ths.slice(0,8)){
+      say('Lendo e-mail '+(corpos.length+1)+' de '+Math.min(8,ths.length)+'…');
+      const p=payloadOf(await mcp.callTool(GM,'get_thread',{threadId:t.id}))||{};
+      const ms=Array.isArray(p.messages)?p.messages:[];
+      const txt=ms.map(m=>[m.subject,m.date,m.sender,m.plaintextBody||m.snippet||''].filter(Boolean).join('\n')).join('\n---\n').slice(0,12000);
+      if(ms[0]&&ms[0].viewUrl&&/^https:\/\//.test(ms[0].viewUrl))links[t.id]=ms[0].viewUrl;
+      corpos.push({threadId:t.id,txt});lidas.push(t.id);
+    }
+    // 3) análise por Claude (sample), com o que já está no painel
+    if(corpos.length&&sample){
+      say('Analisando '+corpos.length+' e-mail(s) com o que já está no painel…');
+      const abertos=items.filter(aberto).slice(0,120).map(i=>({id:i.id,proc:i.proc,tipo:i.tipo,desc:String(i.desc||'').slice(0,100),venc:i.venc,partes:String(i.partes||'').slice(0,80)}));
+      const prompt='Hoje é '+ymd(today())+'. Você ajuda um advogado (OAB/PR 68085, Alexandre Ivo Costa Szymanski) a controlar prazos. Abaixo estão e-mails recebidos (publicações do Recorte Digital, Projudi, eproc, PUSH dos tribunais) e os itens ABERTOS já cadastrados no painel.\n'+
+      'Tarefa: (1) encontrar publicações/intimações que exijam providência do cliente do advogado e que NÃO estejam já cadastradas (mesmo processo e mesma providência); (2) apontar itens já cadastrados que os e-mails mostram como cumpridos ou resolvidos (petição juntada, processo arquivado, acordo cumprido).\n'+
+      'REGRAS: só é prazo do advogado se a providência é do cliente dele: confira quem foi intimado e em qual polo o advogado atua (nos PUSH do TRT há “Advogados do Autor/Réu”). Se o intimado for a parte contrária, use tipo "Ciência". Audiência: tipo "Audiência" com venc (YYYY-MM-DD) e hora (HH:MM). Prazo com contagem: informe publicacao (YYYY-MM-DD) e dias (úteis) e deixe venc vazio — o painel calcula. Se não houver prazo claro, use dias padrão e confirmar=true com explicação em obs. Se não souber o lado, confirmar=true e obs "lado não confirmado". Não invente dados.\n'+
+      'Responda SOMENTE com JSON: {"novos":[{"proc":"CNJ","tipo":"Prazo|Audiência|Ciência","desc":"providência","partes":"","cliente":"","juizo":"","publicacao":"YYYY-MM-DD","dias":0,"venc":"","hora":"","confirmar":false,"obs":"","threadId":""}],"cumpridos":[{"id":"id do item do painel","motivo":""}]}\n\n'+
+      'ITENS ABERTOS DO PAINEL:\n'+JSON.stringify(abertos)+'\n\nE-MAILS:\n'+corpos.map(c=>'### threadId='+c.threadId+'\n'+c.txt).join('\n\n');
+      const r=await sample.json(prompt,{modelTier:'complex'});
+      const idsOk=new Set(items.map(i=>i.id));
+      for(const n of (r&&r.novos)||[]){
+        if(!n||!n.proc||!['Prazo','Audiência','Ciência'].includes(n.tipo))continue;
+        let venc=DATA_OK(n.venc)?n.venc:'';
+        if(!venc&&DATA_OK(n.publicacao)&&Number(n.dias)>0)venc=calcVenc(n.publicacao,Number(n.dias),regDe(n));
+        if(!venc&&n.tipo==='Ciência'&&DATA_OK(n.publicacao))venc=n.publicacao;
+        if(!venc)continue;
+        prop.novos.push({...n,venc,origem:'E-mail',status:'pendente',fonte:'Verificação (e-mail)',link:links[n.threadId]||''});
+      }
+      for(const c of (r&&r.cumpridos)||[])if(c&&idsOk.has(c.id)&&pend(items.find(i=>i.id===c.id)))prop.cumpridos.push({id:c.id,motivo:String(c.motivo||'E-mail indica cumprimento')});
+    }else if(corpos.length&&!sample){aviso.push('A análise por Claude não está disponível aqui: li a Agenda, mas não interpretei os e-mails.')}
+    // 4) revisão
+    const idDe=n=>(String(n.proc).replace(/\D/g,'')||slug(n.proc))+'-'+(n.tipo[0]||'p').toLowerCase()+'-'+n.venc;
+    const vistos=new Set(items.map(i=>i.id));
+    prop.novos=prop.novos.filter(n=>{const id=idDe(n);if(vistos.has(id))return false;vistos.add(id);n._id=id;return true});
+    const nada=!prop.novos.length&&!prop.cumpridos.length&&!prop.diverg.length;
+    const salvarProc=async()=>{if(lidas.length){lidas.forEach(x=>processados.add(x));try{await db.doc('meta/refresh').set({threads:[...processados].slice(-500),ultima:new Date().toISOString()})}catch(e){}}};
+    if(nada){await salvarProc();say('Verificação concluída: nada novo. '+corpos.length+' e-mail(s) lido(s), '+evs.length+' evento(s) da Agenda.'+(aviso.length?' '+aviso.join(' '):''));return}
+    await revisar(prop,aviso,corpos.length,evs.length,salvarProc);
+  }catch(e){say('Falha na verificação: '+(e.message||e.code||e))}
+  finally{verificando=false;btn.disabled=false}
+}
+function revisar(prop,aviso,nEmails,nEv,salvarProc){
+  return new Promise(res=>{
+    const d=$('#drv'),L=$('#drvList');L.replaceChildren();
+    $('#drvInfo').textContent=nEmails+' e-mail(s) novo(s) lido(s) e '+nEv+' evento(s) da Agenda. Revise: nada é gravado sem a sua marcação.'+(aviso.length?' '+aviso.join(' '):'');
+    const boxes=[];
+    const linha=(txt,det,marcado,fn)=>{
+      const lb=el('label','chk');const cb=el('input');cb.type='checkbox';cb.checked=marcado;
+      const w=el('div');w.append(el('div','',txt));if(det)w.append(el('div','meta',det));
+      lb.append(cb,w);L.append(lb);boxes.push({cb,fn});
+    };
+    const tit=t=>{const h=el('div','',t);h.style.cssText='font-weight:600;margin:10px 0 2px';L.append(h)};
+    if(prop.novos.length){tit('Novos ('+prop.novos.length+')');
+      for(const n of prop.novos)linha(n.tipo+' · '+n.proc+' · '+fmt(n.venc)+(n.hora?' '+n.hora:'')+(n.status==='cumprido'?' (já com OK)':''),
+        [n.desc,n.partes,n.origem==='Agenda'?'Origem: Agenda':'Origem: e-mail',n.confirmar?'conferir: '+(n.obs||''):n.obs||''].filter(Boolean).join(' · '),!n.confirmar||n.origem==='Agenda',()=>aplicarNovo(n));}
+    if(prop.cumpridos.length){tit('Parecem cumpridos ('+prop.cumpridos.length+')');
+      for(const c of prop.cumpridos){const it=items.find(i=>i.id===c.id);if(it)linha('Marcar como cumprido: '+it.proc+' · '+fmt(it.venc),c.motivo,true,()=>setStSilencioso(it,'cumprido'))}}
+    if(prop.diverg.length){tit('Agenda diferente do painel ('+prop.diverg.length+')');
+      for(const c of prop.diverg){const it=items.find(i=>i.id===c.id);if(it)linha(it.proc+' · '+fmt(it.venc),c.motivo+' (marca “Agenda DIVERGENTE”; a data não é alterada)',true,()=>save(it,{calStatus:'divergente'}))}}
+    d.addEventListener('close',async()=>{
+      if(d.returnValue==='yes'){
+        let n=0;for(const b of boxes)if(b.cb.checked){try{await b.fn();n++}catch(e){}}
+        await salvarProc();say('Verificação aplicada: '+n+' alteração(ões).');
+      }else say('Verificação fechada sem aplicar. Os e-mails serão analisados de novo na próxima vez.');
+      res();
+    },{once:true});
+    d.returnValue='no';d.showModal();
+  });
+}
+async function aplicarNovo(n){
+  const it={id:n._id,proc:n.proc,tipo:n.tipo,desc:n.desc||'',venc:n.venc,hora:n.hora||'',partes:n.partes||'',juizo:n.juizo||'',status:n.status||'pendente',fonte:n.fonte||'Verificação',criadoEm:new Date().toISOString()};
+  for(const k of ['cliente','publicacao','confirmar','obs','threadId','calId','calStatus','link'])if(n[k]!==undefined&&n[k]!==''&&n[k]!==false)it[k]=n[k];
+  if(Number(n.dias)>0)it.dias=Number(n.dias);
+  if(it.link&&!/^https:\/\//.test(it.link))delete it.link;
+  items.push(it);
+  await db.collection('prazos').doc(it.id).set(clean(it));render();
+}
+async function setStSilencioso(i,s){
+  const prev=i.status||'pendente';
+  await save(i,{status:s,statusEm:new Date().toISOString()});await agendaOK(i,s==='cumprido',prev==='cumprido');
 }
 
 // ----- novo item -----
@@ -353,15 +558,18 @@ $('#frm').onsubmit=async ev=>{
   if($('#nDias').value)it.dias=Number($('#nDias').value);
   items.push(it);await save(it,{});$('#dlg').close();$('#frm').reset();$('#nCalcMsg').textContent='';$('#nHora').required=false;
 };
-$('#bConf').onclick=conferir;
+$('#bConf').onclick=conferir;$('#bVer').onclick=verificar;
 $('#nTipo').onchange=()=>{$('#nHora').required=$('#nTipo').value==='Audiência'};
-['fSt','fTipo'].forEach(x=>$('#'+x).onchange=()=>{filterKpi=null;render()});$('#fQ').oninput=render;
+$('#tPainel').onclick=()=>{tab='painel';render()};
+$('#tTodos').onclick=()=>{tab='todos';render()};
+['fSt','fTipo','fEx'].forEach(x=>$('#'+x).onchange=render);$('#fQ').oninput=render;
 
 // ----- inicialização -----
 (async()=>{
   render();
   try{db=await claude.use('db')}catch(e){}
   try{mcp=await claude.use('mcp')}catch(e){}
+  try{sample=await claude.use('sample')}catch(e){}
   if(!db){$('#sync').textContent='Banco de dados indisponível (entre na sua conta para ver os prazos).';return}
   const t=setTimeout(()=>{if(!items.length)$('#sync').textContent='Sem dados ainda — a primeira sincronização preenche o painel.'},10000);
   db.collection('prazos').onSnapshot(snap=>{
@@ -372,6 +580,10 @@ $('#nTipo').onchange=()=>{$('#nHora').required=$('#nTipo').value==='Audiência'}
   db.doc('meta/sync').onSnapshot(s=>{
     const d=s&&(typeof s.data==='function'?s.data():s);
     $('#sync').textContent=d&&d.ultima?'Última verificação do e-mail: '+new Date(d.ultima).toLocaleString('pt-BR')+(d.resumo?' — '+d.resumo:''):'Aguardando primeira verificação do e-mail.';
+  });
+  db.doc('meta/refresh').onSnapshot(s=>{
+    const d=s&&(typeof s.data==='function'?s.data():s);
+    if(d&&Array.isArray(d.threads))d.threads.forEach(x=>processados.add(x));
   });
   setInterval(render,6e4*30);
 })();
