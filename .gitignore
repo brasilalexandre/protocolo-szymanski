@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 monitor/config.json
 monitor/relatorios/
+__pycache__/
+monitor/log.txt

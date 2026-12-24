@@ -11,4 +11,9 @@ Agendar (máquina com IP brasileiro; a API bloqueia o exterior), todo dia às 7h
 
     0 7 * * * cd /caminho/monitor && python3 diario_monitor.py >> log.txt 2>&1
 
+`tribunal` aceita um código (`"TRT9"`) ou uma lista (`["TRT9", "TJPR", "TRF4"]`).
+
+Se um caderno não puder ser baixado ou lido, o relatório traz a seção "ATENÇÃO: pesquisa incompleta" e o programa
+termina com código 1. Nesse caso, zero ocorrências não quer dizer que nada foi publicado.
+
 PDF no caderno exige `pdftotext` (poppler-utils).
