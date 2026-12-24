@@ -30,7 +30,7 @@ Jogo de tabuleiro estilo "Mario Party" com temática infantil, feito em **HTML, 
 python3 -m http.server 8000
 ```
 
-Depois abra `http://IP-DO-COMPUTADOR:8000/jogo-princesa/` no celular (ou na pasta acima, conforme onde o comando foi executado).
+Depois abra `http://IP-DO-COMPUTADOR:8000/` no celular.
 
 **Opção 3 — hospedagem gratuita:** suba a pasta `jogo-princesa/` no GitHub Pages, Netlify ou similar; o jogo funciona só com arquivos estáticos.
 
