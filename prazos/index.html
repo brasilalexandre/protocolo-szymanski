@@ -52,7 +52,7 @@ textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(
 <header>
   <div><h1>Painel de Prazos e Intimações</h1><div class="sub" id="sync">Carregando…</div></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
-    <button id="bVer" class="p" title="Lê os e-mails de hoje e a Agenda e propõe o que é novo ou já cumprido">↻ Verificar e-mails e Agenda</button>
+    <button id="bVer" class="p" title="Lê os e-mails novos e a Agenda e propõe o que é novo ou já cumprido">↻ Verificar e-mails e Agenda</button>
     <button id="bConf">Conferir Agenda</button>
     <button id="bNew">+ Novo prazo / audiência</button>
   </div>
@@ -91,8 +91,7 @@ textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(
   <div class="calc">
     <div><label>Publicação (opcional)</label><input id="nPub" type="date"></div>
     <div><label>Prazo em dias úteis (opcional)</label><input id="nDias" type="number" min="1" max="365"></div>
-    <div><label>Justiça</label><select id="nReg"><option value="cpc">Estadual / Federal (recesso 20/12–20/01)</option><option value="trab">Trabalho (recesso 20/12–06/01)</option></select></div>
-    <div style="align-self:end"><button type="button" id="nCalc">Calcular vencimento</button></div>
+    <div style="grid-column:1/-1"><button type="button" id="nCalc">Calcular vencimento</button></div>
   </div>
   <div class="meta" id="nCalcMsg"></div>
   <label>Data (vencimento ou audiência)</label><input id="nData" type="date" required>
@@ -125,7 +124,7 @@ const fmt=s=>s?s.split('-').reverse().join('/'):'—';
 const dias=s=>s?Math.round((new Date(s+'T00:00:00')-today())/864e5):NaN;
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const DATA_OK=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
-let items=[],db=null,mcp=null,sample=null,tab='painel',extra='',ordemAtraso='recente',processados=new Set();
+let items=[],db=null,mcp=null,sample=null,tab='painel',extra='',ordemAtraso='recente',processados=new Set(),ultimaVerif=null;
 try{ordemAtraso=localStorage.getItem('ordemAtraso')||'recente'}catch(e){}
 
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -150,20 +149,20 @@ function feriados(y){
   const p=pascoa(y);for(const n of [-48,-47,-3,-2,60])s.add(ymd(addD(p,n)));
   return fer[y]=s;
 }
-function util(d,reg){
+// Recesso de 20/12 a 20/01, inclusive: art. 220 do CPC e art. 775-A da CLT (Lei 13.545/2017)
+const RECESSO='recesso 20/12–20/01';
+function util(d){
   const w=d.getDay();if(w===0||w===6)return false;
   const m=d.getMonth()+1,dd=d.getDate();
   if(m===12&&dd>=20)return false;
-  if(m===1&&dd<=(reg==='trab'?6:20))return false;
+  if(m===1&&dd<=20)return false;
   return !feriados(d.getFullYear()).has(ymd(d));
 }
-function calcVenc(pubStr,n,reg){
+function calcVenc(pubStr,n){
   let d=pd(pubStr),c=0,guard=0;
-  while(c<n&&guard++<1500){d=addD(d,1);if(util(d,reg))c++}
+  while(c<n&&guard++<1500){d=addD(d,1);if(util(d))c++}
   return ymd(d);
 }
-const regDe=i=>/\d{4}\.5\.\d{2}\.\d{4}/.test(i.proc||'')||/trabalho|TRT/i.test(i.juizo||'')?'trab':'cpc';
-const REGNOME={cpc:'recesso 20/12–20/01',trab:'recesso 20/12–06/01'};
 
 // ----- classificação -----
 const pend=i=>!i.status||i.status==='pendente';
@@ -294,28 +293,32 @@ function card(i){
   else if(i.calPedido){a.append(el('span','tag t-blu','Agenda pedida'))}
   r.append(l,a);return r;
 }
+// Devolve true se gravou. Se falhar, desfaz a mudança na tela para não mostrar o que o banco não tem.
 async function save(i,patch){
+  const antes={};for(const k in patch)antes[k]=i[k];
   Object.assign(i,patch);
-  try{await db.collection('prazos').doc(i.id).set(clean(i))}catch(e){say('Erro ao salvar: '+(e.message||e))}
-  render();
+  let ok=true;
+  try{await db.collection('prazos').doc(i.id).set(clean(i))}
+  catch(e){ok=false;Object.assign(i,antes);say('Erro ao salvar: '+(e.message||e));toast('NÃO foi salvo: '+i.proc+'. Tente de novo.')}
+  render();return ok;
 }
 function clean(i){const o={};for(const k in i)if(k!=='id'&&i[k]!==undefined)o[k]=i[k];return o}
 
 async function setSt(i,s){
   if(s==='nao_cumprido'&&!(await confirma('Marcar '+i.proc+' ('+fmt(i.venc)+') como NÃO cumprido?')))return;
   const prev=i.status||'pendente',prevEm=i.statusEm;
-  await save(i,{status:s,statusEm:new Date().toISOString()});
+  if(!(await save(i,{status:s,statusEm:new Date().toISOString()})))return;
   await agendaOK(i,s==='cumprido',prev==='cumprido');
   const nome={cumprido:i.tipo==='Ciência'?'ciente':'cumprido',nao_cumprido:'NÃO cumprido',pendente:'reaberto'}[s];
   toast(i.proc+': '+nome+'.','Desfazer',async()=>{
-    await save(i,{status:prev,statusEm:prevEm});
+    if(!(await save(i,{status:prev,statusEm:prevEm})))return;
     await agendaOK(i,prev==='cumprido',s==='cumprido');
   });
 }
 function mudarData(i,v){if(!v)return;save(i,{venc:v,confirmar:false,obs:((i.obs||'')+' [data alterada de '+fmt(i.venc)+']').trim(),calStatus:i.calId?'divergente':i.calStatus})}
 function conferirCalculo(i){
-  const reg=regDe(i),v=calcVenc(i.publicacao,Number(i.dias),reg);
-  const base='Cálculo ('+i.dias+' dias úteis a partir de '+fmt(i.publicacao)+', '+REGNOME[reg]+'): '+fmt(v)+'. ';
+  const v=calcVenc(i.publicacao,Number(i.dias));
+  const base='Cálculo ('+i.dias+' dias úteis a partir de '+fmt(i.publicacao)+', '+RECESSO+'): '+fmt(v)+'. ';
   if(v===i.venc){toast(base+'Confere com a data atual. Confira sempre o calendário do tribunal.');return}
   toast(base+'Data atual: '+fmt(i.venc)+'.','Aplicar '+fmt(v),()=>mudarData(i,v));
 }
@@ -358,7 +361,7 @@ async function lancar0(i){
     const ev=findEvents(payloadOf(r))[0]||payloadOf(r)||{};
     const id=i.calId||ev.id||ev.eventId;
     if(!id){say('Evento criado, mas não consegui ler o ID — rode “Conferir Agenda”.');return save(i,{calStatus:'ok'})}
-    await save(i,{calId:id,calStatus:'ok',calPedido:false});say('Agenda atualizada.');
+    if(await save(i,{calId:id,calStatus:'ok',calPedido:false}))say('Agenda atualizada.');
   }catch(e){say('Falha na Agenda: '+(e.message||e.code||e)+' — marquei para a próxima rotina.');save(i,{calPedido:true})}
 }
 async function agendaOK(i,quer,tinha){
@@ -418,12 +421,14 @@ async function conferir(){
 // ----- verificação de e-mails e Agenda -----
 let verificando=false;
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+// Só os dígitos quando há número CNJ; nos demais, o texto inteiro, para clientes diferentes não terem o mesmo id
+const chaveProc=p=>/\d{7}-?\d{2}/.test(String(p))?String(p).replace(/\D/g,''):slug(p);
 async function verificar(){
   if(verificando)return;
   if(!db){say('Banco indisponível: entre na sua conta.');return}
   if(!mcp){say('Conectores (Gmail / Agenda) indisponíveis nesta visualização.');return}
   verificando=true;const btn=$('#bVer');btn.disabled=true;
-  const prop={novos:[],cumpridos:[],diverg:[]};const lidas=[];let aviso=[];
+  const prop={novos:[],cumpridos:[],diverg:[]};let lidas=[];const aviso=[];
   try{
     // 1) Agenda
     say('Lendo a Agenda…');
@@ -447,21 +452,33 @@ async function verificar(){
       prop.novos.push({origem:'Agenda',proc:cli||t,cliente:cli,tipo,desc:sem,venc:ini.d,hora:ini.h||'',calId:id,calStatus:'ok',status:ok?'cumprido':'pendente',fonte:'Google Agenda'});
     }
     // 2) E-mails
-    say('Buscando e-mails de hoje…');
-    const ontem=addD(today(),-1);
-    const q='after:'+ymd(ontem).replaceAll('-','/')+' (from:oabpr@recortedigital.adv.br OR from:projudisistema@tjpr.jus.br OR from:no-reply-eproc@tjpr.jus.br OR from:jus.br OR subject:PUSH OR subject:intimação OR subject:publicação)';
-    const sr=payloadOf(await mcp.callTool(GM,'search_threads',{query:q,pageSize:30}));
+    say('Buscando e-mails novos…');
+    // Desde a véspera da última verificação completa (no máximo 30 dias), para não perder fins de semana e feriados
+    const ontem=addD(today(),-1),limite=addD(today(),-30);
+    let desde=ultimaVerif?addD(ultimaVerif,-1):ontem;
+    if(isNaN(desde)||desde>ontem)desde=ontem;if(desde<limite)desde=limite;
+    const q='after:'+ymd(desde).replaceAll('-','/')+' (from:oabpr@recortedigital.adv.br OR from:projudisistema@tjpr.jus.br OR from:no-reply-eproc@tjpr.jus.br OR from:jus.br OR subject:PUSH OR subject:intimação OR subject:publicação)';
+    const achadas=new Map();let tk,pag=0;
+    do{
+      const args={query:q,pageSize:50};if(tk)args.pageToken=tk;
+      const sr=payloadOf(await mcp.callTool(GM,'search_threads',args))||{};
+      for(const t of findThreads(sr))achadas.set(t.id,t);
+      tk=sr.nextPageToken||sr.next_page_token;
+    }while(tk&&++pag<10);
+    if(tk)aviso.push('A busca devolveu e-mails demais; parte ficou de fora desta vez.');
     const known=new Set([...items.map(i=>i.threadId).filter(Boolean),...processados]);
-    const ths=findThreads(sr).filter(t=>!known.has(t.id));
+    const ths=[...achadas.values()].filter(t=>!known.has(t.id));
+    let completo=!tk&&ths.length<=8;
     if(ths.length>8)aviso.push('Há '+ths.length+' e-mails novos; li os 8 primeiros. Rode de novo para os demais.');
-    const corpos=[];const links={};
+    const LIM=12000,corpos=[],links={};
     for(const t of ths.slice(0,8)){
       say('Lendo e-mail '+(corpos.length+1)+' de '+Math.min(8,ths.length)+'…');
       const p=payloadOf(await mcp.callTool(GM,'get_thread',{threadId:t.id}))||{};
       const ms=Array.isArray(p.messages)?p.messages:[];
-      const txt=ms.map(m=>[m.subject,m.date,m.sender,m.plaintextBody||m.snippet||''].filter(Boolean).join('\n')).join('\n---\n').slice(0,12000);
+      const txt=ms.map(m=>[m.subject,m.date,m.sender,m.plaintextBody||m.snippet||''].filter(Boolean).join('\n')).join('\n---\n');
+      if(txt.length>LIM)aviso.push('E-mail muito longo, lido só em parte: “'+((ms[0]&&ms[0].subject)||t.id)+'”. Abra-o para conferir.');
       if(ms[0]&&ms[0].viewUrl&&/^https:\/\//.test(ms[0].viewUrl))links[t.id]=ms[0].viewUrl;
-      corpos.push({threadId:t.id,txt});lidas.push(t.id);
+      corpos.push({threadId:t.id,txt:txt.slice(0,LIM)});
     }
     // 3) análise por Claude (sample), com o que já está no painel
     if(corpos.length&&sample){
@@ -473,23 +490,35 @@ async function verificar(){
       'Responda SOMENTE com JSON: {"novos":[{"proc":"CNJ","tipo":"Prazo|Audiência|Ciência","desc":"providência","partes":"","cliente":"","juizo":"","publicacao":"YYYY-MM-DD","dias":0,"venc":"","hora":"","confirmar":false,"obs":"","threadId":""}],"cumpridos":[{"id":"id do item do painel","motivo":""}]}\n\n'+
       'ITENS ABERTOS DO PAINEL:\n'+JSON.stringify(abertos)+'\n\nE-MAILS:\n'+corpos.map(c=>'### threadId='+c.threadId+'\n'+c.txt).join('\n\n');
       const r=await sample.json(prompt,{modelTier:'complex'});
+      if(!r||!Array.isArray(r.novos))throw new Error('a análise dos e-mails não devolveu o formato esperado; nenhum foi marcado como lido');
+      const falhos=new Set();
       const idsOk=new Set(items.map(i=>i.id));
       for(const n of (r&&r.novos)||[]){
-        if(!n||!n.proc||!['Prazo','Audiência','Ciência'].includes(n.tipo))continue;
+        if(!n||!n.proc||!['Prazo','Audiência','Ciência'].includes(n.tipo)){falhos.add(n&&n.threadId);continue}
         let venc=DATA_OK(n.venc)?n.venc:'';
-        if(!venc&&DATA_OK(n.publicacao)&&Number(n.dias)>0)venc=calcVenc(n.publicacao,Number(n.dias),regDe(n));
+        if(!venc&&DATA_OK(n.publicacao)&&Number(n.dias)>0)venc=calcVenc(n.publicacao,Number(n.dias));
         if(!venc&&n.tipo==='Ciência'&&DATA_OK(n.publicacao))venc=n.publicacao;
-        if(!venc)continue;
+        // Sem data não se descarta: vai para a revisão e fica em “Sem data” até alguém definir
+        if(!venc){n.confirmar=true;n.obs=[n.obs,'data não identificada, definir'].filter(Boolean).join(' · ')}
         prop.novos.push({...n,venc,origem:'E-mail',status:'pendente',fonte:'Verificação (e-mail)',link:links[n.threadId]||''});
       }
+      if(falhos.size){completo=false;aviso.push(falhos.size+' e-mail(s) com resposta incompleta da análise: serão lidos de novo.')}
+      // Só conta como lido o que foi mesmo analisado; se a falha não diz de qual e-mail veio, nenhum conta
+      const conhecidasT=new Set(corpos.map(c=>c.threadId));
+      lidas=[...falhos].every(x=>conhecidasT.has(x))?[...conhecidasT].filter(x=>!falhos.has(x)):[];
       for(const c of (r&&r.cumpridos)||[])if(c&&idsOk.has(c.id)&&pend(items.find(i=>i.id===c.id)))prop.cumpridos.push({id:c.id,motivo:String(c.motivo||'E-mail indica cumprimento')});
-    }else if(corpos.length&&!sample){aviso.push('A análise por Claude não está disponível aqui: li a Agenda, mas não interpretei os e-mails.')}
+    }else if(corpos.length&&!sample){completo=false;aviso.push('A análise por Claude não está disponível aqui: li a Agenda, mas não interpretei os e-mails. Eles continuam como não lidos.')}
     // 4) revisão
-    const idDe=n=>(String(n.proc).replace(/\D/g,'')||slug(n.proc))+'-'+(n.tipo[0]||'p').toLowerCase()+'-'+n.venc;
+    const idDe=n=>chaveProc(n.proc)+'-'+(n.tipo[0]||'p').toLowerCase()+'-'+(n.venc||'sd-'+slug((n.threadId||'')+' '+(n.desc||'')).slice(0,60));
     const vistos=new Set(items.map(i=>i.id));
     prop.novos=prop.novos.filter(n=>{const id=idDe(n);if(vistos.has(id))return false;vistos.add(id);n._id=id;return true});
     const nada=!prop.novos.length&&!prop.cumpridos.length&&!prop.diverg.length;
-    const salvarProc=async()=>{if(lidas.length){lidas.forEach(x=>processados.add(x));try{await db.doc('meta/refresh').set({threads:[...processados].slice(-500),ultima:new Date().toISOString()})}catch(e){}}};
+    const salvarProc=async()=>{
+      const novas=new Set([...processados,...lidas]);
+      const ultima=completo?new Date().toISOString():(ultimaVerif?ultimaVerif.toISOString():null);
+      try{await db.doc('meta/refresh').set({threads:[...novas].slice(-500),ultima});processados=novas;if(completo)ultimaVerif=new Date(ultima)}
+      catch(e){say('Não consegui registrar os e-mails lidos; eles voltarão na próxima verificação.')}
+    };
     if(nada){await salvarProc();say('Verificação concluída: nada novo. '+corpos.length+' e-mail(s) lido(s), '+evs.length+' evento(s) da Agenda.'+(aviso.length?' '+aviso.join(' '):''));return}
     await revisar(prop,aviso,corpos.length,evs.length,salvarProc);
   }catch(e){say('Falha na verificação: '+(e.message||e.code||e))}
@@ -508,15 +537,16 @@ function revisar(prop,aviso,nEmails,nEv,salvarProc){
     const tit=t=>{const h=el('div','',t);h.style.cssText='font-weight:600;margin:10px 0 2px';L.append(h)};
     if(prop.novos.length){tit('Novos ('+prop.novos.length+')');
       for(const n of prop.novos)linha(n.tipo+' · '+n.proc+' · '+fmt(n.venc)+(n.hora?' '+n.hora:'')+(n.status==='cumprido'?' (já com OK)':''),
-        [n.desc,n.partes,n.origem==='Agenda'?'Origem: Agenda':'Origem: e-mail',n.confirmar?'conferir: '+(n.obs||''):n.obs||''].filter(Boolean).join(' · '),!n.confirmar||n.origem==='Agenda',()=>aplicarNovo(n));}
+        [n.desc,n.partes,n.origem==='Agenda'?'Origem: Agenda':'Origem: e-mail',n.confirmar?'conferir: '+(n.obs||''):n.obs||''].filter(Boolean).join(' · '),true,()=>aplicarNovo(n));}
     if(prop.cumpridos.length){tit('Parecem cumpridos ('+prop.cumpridos.length+')');
       for(const c of prop.cumpridos){const it=items.find(i=>i.id===c.id);if(it)linha('Marcar como cumprido: '+it.proc+' · '+fmt(it.venc),c.motivo,true,()=>setStSilencioso(it,'cumprido'))}}
     if(prop.diverg.length){tit('Agenda diferente do painel ('+prop.diverg.length+')');
-      for(const c of prop.diverg){const it=items.find(i=>i.id===c.id);if(it)linha(it.proc+' · '+fmt(it.venc),c.motivo+' (marca “Agenda DIVERGENTE”; a data não é alterada)',true,()=>save(it,{calStatus:'divergente'}))}}
+      for(const c of prop.diverg){const it=items.find(i=>i.id===c.id);if(it)linha(it.proc+' · '+fmt(it.venc),c.motivo+' (marca “Agenda DIVERGENTE”; a data não é alterada)',true,async()=>{if(!(await save(it,{calStatus:'divergente'})))throw new Error('não salvo')})}}
     d.addEventListener('close',async()=>{
       if(d.returnValue==='yes'){
-        let n=0;for(const b of boxes)if(b.cb.checked){try{await b.fn();n++}catch(e){}}
-        await salvarProc();say('Verificação aplicada: '+n+' alteração(ões).');
+        let n=0,falha=0;for(const b of boxes)if(b.cb.checked){try{await b.fn();n++}catch(e){falha++}}
+        if(falha){say('ATENÇÃO: '+falha+' alteração(ões) NÃO foram salvas ('+n+' salvas). Os e-mails não foram marcados como lidos; rode a verificação de novo.')}
+        else{say('Verificação aplicada: '+n+' alteração(ões).');await salvarProc()}
       }else say('Verificação fechada sem aplicar. Os e-mails serão analisados de novo na próxima vez.');
       res();
     },{once:true});
@@ -528,35 +558,39 @@ async function aplicarNovo(n){
   for(const k of ['cliente','publicacao','confirmar','obs','threadId','calId','calStatus','link'])if(n[k]!==undefined&&n[k]!==''&&n[k]!==false)it[k]=n[k];
   if(Number(n.dias)>0)it.dias=Number(n.dias);
   if(it.link&&!/^https:\/\//.test(it.link))delete it.link;
-  items.push(it);
-  await db.collection('prazos').doc(it.id).set(clean(it));render();
+  await db.collection('prazos').doc(it.id).set(clean(it));
+  if(!items.some(x=>x.id===it.id))items.push(it);
+  render();
 }
 async function setStSilencioso(i,s){
   const prev=i.status||'pendente';
-  await save(i,{status:s,statusEm:new Date().toISOString()});await agendaOK(i,s==='cumprido',prev==='cumprido');
+  if(!(await save(i,{status:s,statusEm:new Date().toISOString()})))throw new Error('não salvo');
+  await agendaOK(i,s==='cumprido',prev==='cumprido');
 }
 
 // ----- novo item -----
 $('#bNew').onclick=()=>$('#dlg').showModal();
 $('#nCancel').onclick=()=>{$('#dlg').close();$('#frm').reset();$('#nCalcMsg').textContent='';$('#nHora').required=false};
 $('#nCalc').onclick=()=>{
-  const pub=$('#nPub').value,n=Number($('#nDias').value),reg=$('#nReg').value;
+  const pub=$('#nPub').value,n=Number($('#nDias').value);
   if(!pub||!n){$('#nCalcMsg').textContent='Informe a publicação e o prazo em dias úteis.';return}
-  const v=calcVenc(pub,n,reg);$('#nData').value=v;
-  $('#nCalcMsg').textContent='Vencimento calculado: '+fmt(v)+' ('+REGNOME[reg]+'; feriados nacionais e 08/12 descontados). Confira no calendário do tribunal.';
+  const v=calcVenc(pub,n);$('#nData').value=v;
+  $('#nCalcMsg').textContent='Vencimento calculado: '+fmt(v)+' ('+RECESSO+'; feriados nacionais e 08/12 descontados). Confira no calendário do tribunal.';
 };
 $('#frm').onsubmit=async ev=>{
   ev.preventDefault();
   const proc=$('#nProc').value.trim(),tipo=$('#nTipo').value,venc=$('#nData').value;
   if(!proc||!venc)return;
   if(tipo==='Audiência'&&!$('#nHora').value){say('Informe a hora da audiência.');return}
-  const id=(proc.replace(/\D/g,'')+'-'+tipo[0]+'-'+venc).toLowerCase();
+  const id=(chaveProc(proc)+'-'+tipo[0]+'-'+venc).toLowerCase();
   if(items.some(x=>x.id===id)){say('Já existe um item igual (mesmo processo, tipo e data).');$('#dlg').close();return}
   const it={id,proc,tipo,desc:$('#nDesc').value,venc,hora:$('#nHora').value||'',partes:$('#nPartes').value,status:'pendente',fonte:'manual',criadoEm:new Date().toISOString()};
   if($('#nCli').value.trim())it.cliente=$('#nCli').value.trim();
   if($('#nPub').value)it.publicacao=$('#nPub').value;
   if($('#nDias').value)it.dias=Number($('#nDias').value);
-  items.push(it);await save(it,{});$('#dlg').close();$('#frm').reset();$('#nCalcMsg').textContent='';$('#nHora').required=false;
+  items.push(it);
+  if(!(await save(it,{}))){items=items.filter(x=>x!==it);render();$('#nCalcMsg').textContent='Não foi possível salvar. Nada foi gravado; tente de novo.';return}
+  $('#dlg').close();$('#frm').reset();$('#nCalcMsg').textContent='';$('#nHora').required=false;
 };
 $('#bConf').onclick=conferir;$('#bVer').onclick=verificar;
 $('#nTipo').onchange=()=>{$('#nHora').required=$('#nTipo').value==='Audiência'};
@@ -584,6 +618,7 @@ $('#tTodos').onclick=()=>{tab='todos';render()};
   db.doc('meta/refresh').onSnapshot(s=>{
     const d=s&&(typeof s.data==='function'?s.data():s);
     if(d&&Array.isArray(d.threads))d.threads.forEach(x=>processados.add(x));
+    if(d&&d.ultima&&!isNaN(new Date(d.ultima)))ultimaVerif=new Date(d.ultima);
   });
   setInterval(render,6e4*30);
 })();
