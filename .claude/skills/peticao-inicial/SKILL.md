@@ -12,7 +12,7 @@ Use esta skill para redigir ou revisar uma petição inicial. Ela cobre a estrut
 A petição inicial deve indicar:
 
 1. **O juízo** a que é dirigida (vara, comarca ou tribunal).
-2. **Os nomes, prenomes, estado civil, profissão, CPF/CNPJ, endereço eletrônico e domicílio ou residência** das partes (autor e réu).
+2. **Os nomes, prenomes, estado civil, existência de união estável, profissão, CPF/CNPJ, endereço eletrônico e domicílio ou residência** das partes (autor e réu).
 3. **Os fatos e os fundamentos jurídicos do pedido** (a causa de pedir).
 4. **O pedido, com suas especificações**, incluindo o que se pretende em termos de condenação, obrigação de fazer/não fazer, tutela e custas.
 5. **O valor da causa** (art. 292 e seguintes), mesmo quando não houver conteúdo econômico imediato.
