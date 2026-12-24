@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jogo das Cores</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -36,6 +36,8 @@
   .pular { animation: pular .6s; }
   @keyframes tremer { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-14px)} 40%{transform:translateX(14px)} 60%{transform:translateX(-10px)} 80%{transform:translateX(10px)} }
   @keyframes pular { 0%,100%{transform:scale(1)} 40%{transform:scale(1.2) rotate(4deg)} 70%{transform:scale(.95) rotate(-4deg)} }
+  #comecar { position: fixed; inset: 0; width: 100%; border: 0; background: #fff8e1; color: #5d4037; font-family: inherit; font-weight: bold; font-size: clamp(2rem, 10vw, 4rem); cursor: pointer; }
+  button.quadrado { padding: 0; }
   #msg { font-size: clamp(1.4rem, 5vw, 2.4rem); min-height: 3rem; font-weight: bold; color: #2e7d32; }
   .confete { position: fixed; top: -40px; font-size: 2rem; pointer-events: none; animation: cair 2s linear forwards; }
   @keyframes cair { to { transform: translateY(110vh) rotate(360deg); opacity: .8; } }
@@ -50,10 +52,11 @@
     <button id="ouvir" title="Ouvir de novo" aria-label="Ouvir de novo">🔊</button>
   </div>
   <div id="quadrados">
-    <div class="quadrado" id="q0"></div>
-    <div class="quadrado" id="q1"></div>
+    <button class="quadrado" id="q0" aria-label="Quadrado da esquerda"></button>
+    <button class="quadrado" id="q1" aria-label="Quadrado da direita"></button>
   </div>
   <div id="msg"></div>
+  <button id="comecar">▶ Começar</button>
 
 <script>
 // Cores: nome, artigo falado, hex
@@ -79,7 +82,7 @@ const outrosPares = [
   ["azul","celeste"], ["azul","verde"], ["amarelo","laranja"], ["verde","amarelo"],
   ["roxo","rosa"], ["laranja","vermelho"], ["preto","branco"], ["marrom","laranja"],
   ["cinza","preto"], ["azul","roxo"], ["verde","marrom"], ["amarelo","branco"],
-  ["rosa","branco"], ["vermelho","preto"], ["roxo","azul"], ["celeste","branco"],
+  ["rosa","branco"], ["vermelho","preto"], ["celeste","branco"],
 ];
 const PESO_VERMELHO_ROSA = 0.45; // 45% das rodadas
 
@@ -183,8 +186,7 @@ el("ouvir").onclick = () => falar("Clique no " + C[correta].nome.toLowerCase());
 if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
 
 // Navegadores exigem um toque antes de tocar som/voz: a primeira rodada começa no toque.
-document.body.addEventListener("pointerdown", () => { ctx && ctx.resume(); }, { once: true });
-novaRodada();
+el("comecar").onclick = () => { el("comecar").remove(); novaRodada(); };
 </script>
 </body>
 </html>
